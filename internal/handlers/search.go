@@ -97,8 +97,6 @@ func getAnnouncementsByParameters(ctx context.Context, rdb rdb.DB, w http.Respon
 				session.SetCookie(w, newSession)
 			}
 		}
-	} else {
-		authorIDInt, err = strconv.Atoi(authorID)
 	}
 
 	data, err = announcements.SearchAnnouncements(rdb, offsetInt, userIDInt, authorIDInt, searchString, category, orderBy)
