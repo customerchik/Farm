@@ -16,8 +16,8 @@ type Client struct {
 type DB interface {
 	SetSession(ctx context.Context, sessionKey, userID string) error
 	GetUserID(ctx context.Context, sessionKey string) (string, error)
-	SaveAnnouncementIDsForUser(ctx context.Context, announcements []interface{}, userID string) error
-	GetAnnouncementsIDsForUser(ctx context.Context, userID string) ([]string, error)
+	SaveAnnouncementIDsForUser(ctx context.Context, announcements []interface{}, offset int, userID string) error
+	GetAnnouncementsIDsForUser(ctx context.Context, offset int, userID string) ([]string, error)
 	SaveAnnouncementInfo(ctx context.Context, announcementInfo models.AnnouncementData) error
 	GetAnnouncementInfo(ctx context.Context, announcementID int) (*models.AnnouncementData, error)
 	DelAnnouncementInfo(ctx context.Context, announcementID int) error

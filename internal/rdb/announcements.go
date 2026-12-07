@@ -22,12 +22,13 @@ const (
 )
 
 const (
-	redisKeyPrefixAnnouncementInfo = "ann_%v"
-	timeToSaveAnnouncementsInRedis = time.Minute * 30
+	redisKeyPrefixAnnouncementIDsForUser = "ann_ids_%v_%v"
+	redisKeyPrefixAnnouncementInfo       = "ann_%v"
+	timeToSaveAnnouncementsInRedis       = time.Minute * 30
 )
 
-func (c *Client) SaveAnnouncementIDsForUser(ctx context.Context, announcements []interface{}, userID string) error {
-	if err := c.rdb.RPush(ctx, userID, announcements...).Err(); err != nil {
+func (c *Client) SaveAnnouncementIDsForUser(ctx context.Context, announcements []interface{}, offset int, userID string) error {
+	if err := c.rdb.RPush(ctx, fmt.Sprintf(redisKeyPrefixAnnouncementIDsForUser, userID, offset), announcements...).Err(); err != nil {
 		return err
 	}
 
@@ -39,8 +40,8 @@ func (c *Client) SaveAnnouncementIDsForUser(ctx context.Context, announcements [
 	return nil
 }
 
-func (c *Client) GetAnnouncementsIDsForUser(ctx context.Context, userID string) ([]string, error) {
-	result, err := c.rdb.LRange(ctx, userID, 0, -1).Result()
+func (c *Client) GetAnnouncementsIDsForUser(ctx context.Context, offset int, userID string) ([]string, error) {
+	result, err := c.rdb.LRange(ctx, fmt.Sprintf(redisKeyPrefixAnnouncementIDsForUser, userID, offset), 0, -1).Result()
 	if err != nil {
 		return []string{}, err
 	}

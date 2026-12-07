@@ -3,6 +3,7 @@ package announcements
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 
@@ -11,6 +12,8 @@ import (
 
 	pb "project-farm/internal/announcements/proto"
 )
+
+const limitSaveAnnouncementOffset = 10
 
 func SearchAnnouncements(rdb rdb.DB, offset, userID, authorID int, SearchString, category, orderBy string) ([]*models.AnnouncementData, error) {
 	if err := initService(); err != nil {
@@ -22,9 +25,10 @@ func SearchAnnouncements(rdb rdb.DB, offset, userID, authorID int, SearchString,
 
 	result := []*models.AnnouncementData{}
 
-	if offset == 0 {
-		savedAnnouncementIDs, err := rdb.GetAnnouncementsIDsForUser(ctx, strconv.Itoa(userID))
+	if offset <= limitSaveAnnouncementOffset && authorID == 0 {
+		savedAnnouncementIDs, err := rdb.GetAnnouncementsIDsForUser(ctx, offset, strconv.Itoa(userID))
 		if err == nil && len(savedAnnouncementIDs) != 0 {
+			fmt.Printf("saved Announcement IDs %v for user ID %v\n", savedAnnouncementIDs, userID)
 			for _, id := range savedAnnouncementIDs {
 				idStr, err := strconv.Atoi(id)
 				if err != nil {
@@ -70,12 +74,14 @@ func SearchAnnouncements(rdb rdb.DB, offset, userID, authorID int, SearchString,
 		announcementIDs = append(announcementIDs, announcement.AnnouncementID)
 	}
 
-	if err := rdb.SaveAnnouncementIDsForUser(ctx, announcementIDs, strconv.Itoa(userID)); err != nil {
-		slog.Error("Не удалось сохранить список объявлений в redis", "err", err)
-	} else {
-		for _, announcement := range result {
-			if err := rdb.SaveAnnouncementInfo(ctx, *announcement); err != nil {
-				slog.Error("Не удалось сохранить объявлениe в redis")
+	if offset <= limitSaveAnnouncementOffset {
+		if err := rdb.SaveAnnouncementIDsForUser(ctx, announcementIDs, offset, strconv.Itoa(userID)); err != nil {
+			slog.Error("Не удалось сохранить список объявлений в redis", "err", err)
+		} else {
+			for _, announcement := range result {
+				if err := rdb.SaveAnnouncementInfo(ctx, *announcement); err != nil {
+					slog.Error("Не удалось сохранить объявлениe в redis")
+				}
 			}
 		}
 	}
