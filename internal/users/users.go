@@ -8,6 +8,8 @@ import (
 
 	"project-farm/internal/images"
 	pb "project-farm/internal/users/proto"
+
+	"google.golang.org/grpc/status"
 )
 
 type userInfo struct {
@@ -31,7 +33,8 @@ func RegisterUser(avatarHeader *multipart.FileHeader, login, name, password, int
 		Interests: interests,
 	})
 	if err != nil {
-		return err
+		st := status.Convert(err)
+		return errors.New(st.Message())
 	}
 
 	if avatarHeader != nil {
@@ -81,6 +84,13 @@ func RegisterUser(avatarHeader *multipart.FileHeader, login, name, password, int
 }
 
 func AuthUser(login, password string) (result userInfo, err error) {
+	defer func() {
+		if err != nil {
+			st := status.Convert(err)
+			err = errors.New(st.Message())
+		}
+	}()
+
 	if err = initService(); err != nil {
 		return
 	}
@@ -105,6 +115,13 @@ func AuthUser(login, password string) (result userInfo, err error) {
 }
 
 func GetUserInfo(id int, login string) (result userInfo, err error) {
+	defer func() {
+		if err != nil {
+			st := status.Convert(err)
+			err = errors.New(st.Message())
+		}
+	}()
+
 	if err = initService(); err != nil {
 		return
 	}
@@ -140,7 +157,8 @@ func GetUserID(login string) (int, error) {
 		Login: login,
 	})
 	if err != nil {
-		return 0, err
+		st := status.Convert(err)
+		return 0, errors.New(st.Message())
 	}
 
 	return int(resp.ID), nil
