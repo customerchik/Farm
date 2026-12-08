@@ -25,8 +25,8 @@ func SearchAnnouncements(rdb rdb.DB, offset, userID, authorID int, SearchString,
 
 	result := []*models.AnnouncementData{}
 
-	if offset <= limitSaveAnnouncementOffset && authorID == 0 {
-		savedAnnouncementIDs, err := rdb.GetAnnouncementsIDsForUser(ctx, offset, strconv.Itoa(userID))
+	if offset <= limitSaveAnnouncementOffset && SearchString == "" && authorID == 0 {
+		savedAnnouncementIDs, err := rdb.GetAnnouncementsIDsForUser(ctx, offset, orderBy, strconv.Itoa(userID))
 		if err == nil && len(savedAnnouncementIDs) != 0 {
 			fmt.Printf("saved Announcement IDs %v for user ID %v\n", savedAnnouncementIDs, userID)
 			for _, id := range savedAnnouncementIDs {
@@ -75,7 +75,7 @@ func SearchAnnouncements(rdb rdb.DB, offset, userID, authorID int, SearchString,
 	}
 
 	if offset <= limitSaveAnnouncementOffset {
-		if err := rdb.SaveAnnouncementIDsForUser(ctx, announcementIDs, offset, strconv.Itoa(userID)); err != nil {
+		if err := rdb.SaveAnnouncementIDsForUser(ctx, announcementIDs, offset, orderBy, strconv.Itoa(userID)); err != nil {
 			slog.Error("Не удалось сохранить список объявлений в redis", "err", err)
 		} else {
 			for _, announcement := range result {
